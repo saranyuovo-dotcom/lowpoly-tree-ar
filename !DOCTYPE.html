@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Low Poly Tree AR</title>
+<style>
+  body { margin: 0; overflow: hidden; }
+</style>
+</head>
+<body>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128/examples/jsm/webxr/ARButton.js"></script>
+
+<script>
+
+let camera, scene, renderer;
+let controller;
+let treeGroup;
+
+init();
+animate();
+
+function init() {
+
+  scene = new THREE.Scene();
+
+  camera = new THREE.PerspectiveCamera(70, window.innerWidth/window.innerHeight, 0.01, 20);
+
+  renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.xr.enabled = true;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  document.body.appendChild(renderer.domElement);
+
+  // ปุ่ม AR
+  document.body.appendChild(
+    ARButton.createButton(renderer, { requiredFeatures: ['hit-test'] })
+  );
+
+  // แสง
+  const light = new THREE.HemisphereLight(0xffffff, 0xbbbbff, 1);
+  scene.add(light);
+
+  const dirLight = new THREE.DirectionalLight(0xffffff, 1);
+  dirLight.position.set(0,5,5);
+  dirLight.castShadow = true;
+  scene.add(dirLight);
+
+  // กลุ่มต้นไม้ (ไว้ย้ายตำแหน่งตอนวาง)
+  treeGroup = new THREE.Group();
+  scene.add(treeGroup);
+
+  createTree();
+
+  controller = renderer.xr.getController(0);
+  controller.addEventListener("select", onSelect);
+  scene.add(controller);
+
+}
+
+function createTree(){
+
+  // ลำต้น
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.05,0.07,0.4,6),
+    new THREE.MeshStandardMaterial({color:0xf4c542, flatShading:true})
+  );
+  trunk.position.y = 0.2;
+  trunk.castShadow = true;
+  treeGroup.add(trunk);
+
+  // ใบไม้
+  const leaf = new THREE.Mesh(
+    new THREE.DodecahedronGeometry(0.2),
+    new THREE.MeshStandardMaterial({color:0x8b0000, flatShading:true})
+  );
+  leaf.position.y = 0.6;
+  leaf.castShadow = true;
+  treeGroup.add(leaf);
+
+  treeGroup.visible = false;
+
+}
+
+function onSelect(){
+
+  treeGroup.visible = true;
+
+  const position = new THREE.Vector3();
+  position.setFromMatrixPosition(controller.matrixWorld);
+  treeGroup.position.copy(position);
+
+}
+
+function animate(){
+  renderer.setAnimationLoop(render);
+}
+
+function render(){
+  renderer.render(scene, camera);
+}
+
+window.addEventListener("resize", ()=>{
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+</script>
+</body>
+</html>
